@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PID 调试实验室</title>
+<style>
+:root{color-scheme:light;--ink:#192943;--mut:#667992;--blue:#2264e8;--blue2:#114bc6;--orange:#db7914;--teal:#009b89;--line:#e1e7f0;--soft:#f3f6fb;--purple:#8857d9;--bg:#f3f6fa;--num:"Segoe UI",Arial,sans-serif;--shadow:0 2px 4px #24396304,0 4px 14px #24396303}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
+button,select,label:has(input[type=checkbox]){cursor:pointer}
+button{background:#fff;display:inline-flex;justify-content:center;align-items:center;flex-shrink:0;gap:7px;min-height:35px;white-space:nowrap;border:1px solid #d9e1ee;border-radius:8px;padding:0 13px;font-weight:550;transition:background .14s,color .14s,border-color .14s}
+button:hover:not(:disabled){color:var(--blue);background:#f4f8ff;border-color:#aac4f6}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #9fc2ff;outline-offset:2px}
+button:disabled,input:disabled,select:disabled{cursor:default}
+button:disabled,select:disabled{opacity:.55}
+svg{display:block;flex:none}
+.ico{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+h2{font-size:16px;line-height:24px;font-weight:680}
+.wrap{width:min(1584px,calc(100% - clamp(32px,4.4vw,76px)));margin:auto}
+.row,.between,.tools,.nav{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.ghost{background:transparent;border-color:transparent;color:#52657e;padding:0 8px;min-height:32px}
+.small{font-size:13px}
+.iconBtn{padding:0;width:32px;min-height:32px}
+.primary,.primary:hover:not(:disabled){background:var(--blue);color:white;border-color:var(--blue);box-shadow:0 2px 4px #2254b21a}
+.primary:hover:not(:disabled){background:var(--blue2)}
+.primary .ico{width:15px;height:15px;fill:currentColor}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.top{height:68px;gap:clamp(24px,4.2vw,70px)}
+.brand{gap:11px;white-space:nowrap}
+h1{font-size:20px;font-weight:730;letter-spacing:.3px}
+.logo{width:36px;height:36px;border-radius:10px;box-shadow:0 3px 7px #1a5bca1f}
+.nav{height:100%;gap:clamp(16px,2vw,32px)}
+.nav button{height:100%;position:relative;border:none;padding:0 3px;color:#5b6b82;font-size:15px;min-height:0;background:none;border-radius:0}
+.nav button.on{color:var(--blue);font-weight:670}
+.nav button.on:after{content:"";height:3px;position:absolute;bottom:0;left:0;right:0;background:var(--blue);border-radius:4px 4px 0 0}
+.nav .ico{width:18px;height:18px}
+.utils{margin-left:auto;gap:10px}
+.sep{width:1px;height:18px;background:#dbe2ec;flex:none}
+.toolbar{min-height:76px;gap:10px;flex-wrap:wrap;padding:14px 0}
+.selector{position:relative;background:white;border-radius:9px;box-shadow:var(--shadow);display:inline-flex;align-items:center;flex:none}
+.selector .ico{position:absolute;left:14px;color:var(--blue);width:19px;height:19px;pointer-events:none}
+.selector .down{left:auto;right:11px;color:var(--mut);width:16px}
+select{border:1px solid #d8e1ed;border-radius:9px;appearance:none;background:transparent;padding:0 37px 0 41px;height:39px;font-weight:600;font-size:15px;width:100%}
+.selector:hover select:not(:disabled){border-color:#aac4f6}
+.sub{font-size:13px;color:var(--mut)}
+#condition{margin-left:4px}
+.tools{gap:9px}
+.status{color:#3d546c;font-size:13px;gap:7px;white-space:nowrap}
+.status i{height:8px;width:8px;background:#19b679;border-radius:50%;box-shadow:0 0 0 4px #19b67913}
+.status.paused i{background:#e79329;box-shadow:0 0 0 4px #e7932917}
+#time{font:600 14px var(--num);color:#364c68}
+.tools .sep{margin:0 6px}
+#speed{padding:0 28px 0 14px;font:600 14px var(--num);height:36px}
+#play{min-width:114px;height:37px}
+.grid{display:grid;grid-template-columns:minmax(245px,.94fr) minmax(0,2.27fr) minmax(277px,1.06fr);gap:16px;align-items:stretch}
+.card{position:relative;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);min-width:0}
+.proc,.controller,.trend{display:flex;flex-direction:column;min-height:clamp(506px,63vh,606px)}
+:root{--pad:clamp(16px,1.5vw,24px)}
+.cardHead{padding:16px var(--pad) 12px;min-height:61px}
+.cardHead .ghost:last-child{margin-right:-7px}
+.cardHead .ghost{font-size:13px;gap:5px}
+.scene{margin:0 12px;position:relative;flex:1;display:flex;align-items:center;min-height:227px;border-radius:10px;background:radial-gradient(ellipse at center,#f0f7ff77,transparent 76%),radial-gradient(#dfe7f3 0.8px,transparent 1px) center/14px 14px}
+#plant{width:100%;height:100%;position:absolute;inset:0}
+#plant text{font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+#plant .moving{stroke-dasharray:7 9;animation:flow 1.5s linear infinite;animation-play-state:paused}
+body.running #plant .moving{animation-play-state:running}
+@keyframes flow{100%{stroke-dashoffset:-32}}
+.procSettings{padding:16px var(--pad) 19px}
+.label{font-size:14px;font-weight:620}
+.var{color:var(--mut);font:550 13px var(--num);margin-left:3px}
+.unit{font:500 13px var(--num);color:var(--mut)}
+.stepper{margin:10px 0 0;display:grid;grid-template-columns:39px 1fr 39px;border:1px solid #d7dfeb;border-radius:9px;overflow:hidden;height:39px}
+.stepper button{border:none;border-radius:0;background:#f7f9fc;color:#48617d;padding:0;min-height:0}
+.stepper button:first-child{border-right:1px solid var(--line)}
+.stepper button:last-child{border-left:1px solid var(--line)}
+.stepper input{width:100%;min-width:0;color:#253b5b;background:white;border:0;text-align:center;font:650 17px var(--num)}
+.stepper input:focus{outline-offset:-3px}
+#disturb{width:100%;margin:0;min-height:38px;color:#39506d;gap:7px}
+#disturb .ico{color:#d28219}
+#disturb[aria-pressed=true]{color:#a35507;background:#fff7e8;border-color:#f6ce87}
+#distText{text-align:center;font-size:12px;margin-top:7px;line-height:18px}
+.load{padding-top:15px;margin-top:14px;border-top:1px solid var(--line)}
+.trend .cardHead{padding-bottom:7px}
+.trendActions{gap:6px}
+#pin{min-height:31px;font-size:13px;padding:0 10px;gap:6px;color:#405673}
+#pin.active{color:#7144b7;background:#f8f4ff;border-color:#ded0f6}
+#pin .ico{width:15px;height:15px}
+.readouts,.stats{display:grid;grid-template-columns:repeat(3,1fr)}
+.readouts{padding:6px var(--pad) 3px}
+.readouts>div{padding-left:clamp(10px,1.6vw,30px);border-left:1px solid #e8edf4}
+.readouts>div:first-child,.stats>div:first-child{padding-left:0;border:0}
+.readouts label{display:flex;align-items:center;gap:7px;color:#556780;font-size:13px;white-space:nowrap}
+.readouts b{font:650 clamp(24px,2.05vw,32px)/1.25 var(--num);letter-spacing:-.4px}
+.readouts label:before{content:"";width:18px;display:block;border-top:3px solid var(--c);border-radius:1px}
+.readouts .sp label:before{border-top:2.5px dashed var(--c)}
+.readouts b{color:var(--c)}
+.readouts .unit{font-size:14px;margin-left:4px;color:var(--c);font-weight:500}
+.sp{--c:var(--orange)}.pv{--c:var(--blue)}.mv{--c:var(--teal)}
+.chart{flex:1;position:relative;margin:5px var(--pad) 7px 12px;min-height:272px;cursor:crosshair;touch-action:pan-y}
+canvas{display:block;position:absolute;width:100%;height:100%;inset:0}
+.tip{background:#172b45f7;color:white;border-radius:9px;position:absolute;font-size:12px;line-height:1.8;padding:10px 14px;pointer-events:none;box-shadow:0 6px 14px #24334a22;min-width:144px}
+.tip .between{gap:14px}
+.tip b{font-family:var(--num);font-size:13px}
+#refstrip{margin:6px var(--pad) 0;color:#734ab0;background:#f7f4ff;border-radius:6px;padding:4px 9px;font-size:12px}
+#refstrip:before{content:"";width:18px;border-top:2px dashed var(--purple);display:inline-block;margin-right:5px;vertical-align:middle}
+.stats{border-top:1px solid #e8edf4;margin:0 var(--pad);grid-template-columns:repeat(4,1fr);padding:16px 0 18px}
+.stats>div{border-left:1px solid #e8edf4;padding-left:clamp(10px,1.6vw,28px)}
+.stats label{display:flex;gap:4px;align-items:center;color:var(--mut);font-size:13px}
+.stats strong{display:block;font:650 clamp(18px,1.5vw,23px)/1.25 var(--num);margin-top:5px;white-space:nowrap}
+.stats small{font-weight:500;color:var(--mut);font-size:13px}
+.info{padding:0;background:none;border:none;color:#94a4b9;min-height:18px;display:inline-flex;vertical-align:middle;margin-left:1px}
+.info .ico{width:14px;height:14px}
+.switcher{border-radius:8px;background:#edf1f7;display:flex;padding:3px;gap:1px}
+.switcher button{border:0;border-radius:6px;min-height:27px;font-size:13px;padding:0 12px;color:#65768c;background:none}
+.switcher button.on{color:var(--blue);background:white;box-shadow:0 1px 4px #2e47651c}
+.controller .cardHead{padding-bottom:10px}
+#paramList{display:flex;flex-direction:column;flex:1;margin:0 var(--pad)}
+.param{display:flex;flex-direction:column;justify-content:center;flex:1;gap:8px;padding:13px 0;border-top:1px solid #edf0f5;min-height:112px}
+.param:first-child{border:0}
+.param .between{gap:6px}
+.param .row{gap:8px}
+.param .label{white-space:nowrap}
+.badge{font:700 13px var(--num);display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;border-radius:6px;background:#edf3ff;color:#2461d7}
+.param .var{color:#304565;font-size:14px}
+.num{background:white;border:1px solid #d8e1ed;border-radius:7px;display:inline-flex;align-items:center;gap:3px;height:33px;padding:0 9px;min-width:0}
+.num:focus-within,.stepper:focus-within{border-color:#74a6ff;box-shadow:0 0 0 3px #2d6df313}
+.num input{background:none;padding:0;border:0;outline:0;min-width:0;width:47px;text-align:right;font:600 15px var(--num);color:#223954}
+.num input:disabled{color:#919dad}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.toggle{display:inline-flex;position:relative;flex:none}
+.toggle input{appearance:none;margin:0;cursor:pointer;width:33px;height:19px;border-radius:20px;background:#c4cfdc;transition:.16s;position:relative}
+.toggle input:checked{background:var(--blue)}
+.toggle input:disabled{cursor:default;opacity:.55}
+.toggle input:after{content:"";position:absolute;width:15px;height:15px;background:white;box-shadow:0 1px 3px #1d2c4930;top:2px;left:2px;border-radius:50%;transition:.16s}
+.toggle input:checked:after{transform:translateX(14px)}
+input[type=range]{appearance:none;width:100%;border:0;height:20px;margin:0;display:block;cursor:pointer;border-radius:9px;--fill:#2769e9;--rail:#e5ebf4;background:linear-gradient(to right,var(--fill) 0 var(--pct,0%),var(--rail) var(--pct,0%) 100%) center/100% 5px no-repeat}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border:3px solid var(--fill);border-radius:50%;background:white;box-shadow:0 1px 4px #395ba629}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;border:3px solid var(--fill);border-radius:50%;background:white}
+input[type=range]:hover:not(:disabled)::-webkit-slider-thumb{box-shadow:0 0 0 5px #2264e81a}
+input[type=range]:disabled{--fill:#b9c5d6!important;cursor:default}
+.param.off .num{background:#f5f7fb}.param.off .badge{color:#8394a9;background:#eef2f7}
+.param.off .label,.param.off .var{color:#8191a7}
+.ends{font-size:12px;color:#72839a;margin-top:-4px}
+.ends span:first-child,.ends span:last-child{font-family:var(--num)}
+#spRange{--fill:#e48c28;margin-top:8px}
+.cfoot{padding:16px 0 18px;margin:0 var(--pad);border-top:1px solid #e8edf4}
+.cfoot .between{gap:5px;font-size:13px;font-weight:550}
+#resetGains{width:100%;font-size:13px;color:#405773;min-height:35px;margin-top:14px}
+#handBox{padding:19px var(--pad);flex:1}
+#handBox p{line-height:1.9;margin-top:12px}
+#handRange{--fill:var(--teal);margin:21px 0 10px}
+#handBox .between{flex-wrap:wrap}
+.hint,.training{margin:16px 0 0;padding:19px var(--pad);gap:16px}
+.hint{display:flex;align-items:center;background:linear-gradient(108deg,#edf4ff,#f6f9ff 72%);border-color:#d8e6fa}
+.hint .bubble{padding:11px;background:#dceaff;border-radius:13px;color:var(--blue)}
+.bubble .ico{width:24px;height:24px}
+.hint h2,.training h2{font-size:15px}
+.hint p,.training p{font-size:13px;color:#4e6482;line-height:1.75;margin-top:3px}
+.hint button,.lightBlue{margin-left:auto;border-color:#c6d9fa;color:var(--blue);font-size:14px}
+.training{margin:0 0 16px;padding:14px var(--pad);border-color:#d7e5f8}
+.lessons{display:flex;gap:8px;flex-wrap:wrap}
+.lessons button{height:31px;min-height:31px;font-size:13px;border:0;padding:0 12px;background:var(--soft);color:#50647b}
+.lessons .on{color:#fff;background:var(--blue)}
+.lessons .passed:not(.on){background:#e1f7f1;color:#087c64}
+#assignment{margin-top:13px;align-items:center}
+#goals{display:flex;flex-wrap:wrap;gap:9px 17px;color:#61738e;font-size:13px;margin-top:6px}
+#goals span:before{content:"○";margin-right:4px}
+#goals span.met{color:#038364}
+#goals span.met:before{content:"✓"}
+#lessonTip{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+footer{padding:13px 0 18px;font-size:12px;color:#788ba2}
+footer .ghost{font-size:12px;min-height:24px;padding:0;color:#607a98}
+footer .ico{width:14px;height:14px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:11px 19px;background:#192e4af7;color:white;border-radius:10px;z-index:20;max-width:90%;box-shadow:0 5px 22px #1b335424;text-align:center}
+dialog{border:1px solid var(--line);padding:0;color:inherit;border-radius:16px;width:min(620px,94%);max-height:88vh;box-shadow:0 20px 60px #152c4c30}
+dialog::backdrop{background:#0a203e66;backdrop-filter:blur(2px)}
+.dialogHead{position:sticky;top:0;background:white;padding:16px 22px;border-bottom:1px solid var(--line);z-index:1}
+.dialogBody{padding:18px 24px 24px;line-height:1.8;color:#40546d}
+.dialogBody h3{font-size:15px;margin:16px 0 5px;color:var(--ink)}
+.dialogBody h3:first-child{margin-top:0}
+.dialogBody p+p{margin-top:8px}
+.dialogBody ul,.dialogBody ol{padding-left:21px;margin:8px 0}
+.dialogBody li{margin:5px 0}
+.formula{padding:11px 15px;border-radius:8px;background:#f0f5fc;color:#2d5180;margin:10px 0}
+.configRow{display:grid;grid-template-columns:1fr 100px;gap:12px;margin:15px 0;align-items:center}
+.configRow .num input{width:100%}
+.configRow small{display:block;color:var(--mut);font-size:12px}
+.dialogFoot{margin-top:18px}
+.trend.large{position:fixed;inset:4%;z-index:10;min-height:0;box-shadow:0 0 0 200vmax #15294088;overflow:auto}
+body:has(.large){overflow:hidden}
+@media(min-width:1520px){.grid{gap:20px}.hint{margin-top:20px}.cardHead{padding-top:20px}.procSettings{padding-bottom:23px}}
+@media(max-width:1210px){:root{--pad:15px}.grid{gap:12px;grid-template-columns:231px minmax(0,1fr) 262px}.wrap{width:calc(100% - 32px)}.stats>div{padding-left:10px}.readouts>div{padding-left:12px}.param .row{gap:5px}.top{gap:26px}.utils{gap:4px}.readouts label{gap:5px}.cardHead{gap:4px}.param .num{padding:0 7px}.tools{gap:7px}}
+@media(max-width:1050px){
+.grid{grid-template-columns:minmax(0,1fr) 274px}.trend{grid-column:1;grid-row:1}.controller{grid-column:2;grid-row:1}.proc{grid-column:1/-1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr}.proc .cardHead{grid-column:1;min-height:45px;padding:10px var(--pad) 0}.scene{min-height:190px;grid-column:1;grid-row:2;margin-bottom:10px}.procSettings{grid-column:2;grid-row:1/3;align-self:center}.top{gap:20px}.utils .sep{display:none}#condition{display:none}.tools .sep{margin:0 2px}.hint{padding:15px}.toolbar{min-height:64px}.hint .bubble{display:none}.nav button{font-size:14px}.nav{gap:12px}
+}
+@media(max-width:850px){
+.wrap{width:calc(100% - 24px)}.brand{gap:7px}.logo{width:31px;height:31px}h1{font-size:17px}.top{height:58px;gap:18px}.nav button{gap:5px;font-size:13px}.utils{gap:2px}.utils button{padding:0 5px;font-size:13px;gap:4px}.grid{grid-template-columns:minmax(0,1fr) 245px;gap:10px}.tools{gap:5px}.status{font-size:12px}.tools button{padding:0 9px;min-width:0}#play{min-width:95px}#time{font-size:13px}.selector select{font-size:14px}.readouts label{font-size:12px;gap:4px}.readouts label:before{width:13px}.readouts b{font-size:22px}.readouts>div{padding-left:7px}.stats label{font-size:12px;gap:1px}.stats strong{font-size:16px}.stats small{font-size:12px}.stats>div{padding-left:7px}.stats,.cfoot,#paramList{margin:0 12px}.param .row{gap:5px}.param .label,.param .var{font-size:13px}.param .num input{width:40px;font-size:14px}.param .badge{width:20px;height:21px}.param .num{padding:0 6px}.switcher button{padding:0 9px}.hint,.training{margin-top:11px}.chart{margin-left:5px;margin-right:12px}.param .toggle input{width:31px}.param input:checked:after{transform:translateX(12px)}.lessons{gap:5px}.lessons button{padding:0 6px}.top .utils .ico{width:16px}
+}
+@media(max-width:735px){
+.wrap{width:calc(100% - 20px)}.top{flex-wrap:wrap;gap:0;height:auto;padding-top:11px}.nav{order:3;width:100%;height:42px;gap:23px;margin-top:4px}.nav button{font-size:14px}.utils button{font-size:12px}.utils{gap:3px}.toolbar{padding:10px 0;gap:6px}.status{margin-left:0}.toolbar>.row{width:100%;justify-content:space-between}.tools{width:100%;gap:7px}.tools .sep{flex:1;background:none}.tools button{font-size:13px}#condition{display:block;font-size:12px;margin-left:0}.toolbar .selector select{height:34px}.grid{grid-template-columns:1fr}.proc,.controller,.trend{grid-column:1}.controller{grid-row:2}.proc{grid-row:3}.controller{min-height:0}.trend{min-height:455px}.chart{min-height:245px}.param{min-height:0;padding:12px 0;gap:6px}.param .num input{width:56px;font-size:15px}.param .label,.param .var{font-size:14px}.param .row{gap:9px}.stats label .info{display:none}.stats>div{padding-left:5px}.stats{padding:13px 0}.readouts{padding:4px 12px}.readouts .unit{font-size:12px}.readouts b{font-size:21px}.readouts label{font-size:11px}.readouts>div{padding-left:7px}.cardHead{min-height:50px;padding:10px 13px 7px}.readouts label:before{width:12px}.chart{margin-right:9px}.hint,#assignment,footer{align-items:flex-start;flex-direction:column;gap:9px}.hint button,.lightBlue{margin-left:0}.training .tools{flex-wrap:wrap}.lessons{gap:5px}.lessons button{font-size:12px}.trend.large{inset:8px}.cfoot,#paramList{margin:0 16px}.scene{min-height:208px}.cfoot{padding:12px 0}.cfoot #resetGains{margin-top:12px}.hint p,.training p{font-size:13px}footer{padding-bottom:15px}.status{gap:4px}.status i{width:6px;height:6px}.toolbar .tools{gap:5px}.tools button{gap:4px}.tools #speed{padding:0 21px 0 9px}.tools .selector .down{right:5px}#play{min-width:0}.training{margin-top:0}
+}
+@media(max-width:510px){.proc{display:flex}.proc .cardHead{padding:10px 16px}.scene{min-height:230px;margin-bottom:0}.procSettings{width:100%}.nav{gap:15px}.status #time{display:none}.tools .sep{margin:0;min-width:0}.brand .logo{width:28px;height:28px}.top .utils{gap:0}.utils button{padding:0 4px}.tools #replay{padding:0 7px}.param .ends{font-size:12px}}
+@media(max-width:375px){.brand{gap:5px}h1{font-size:16px}.utils button{font-size:11px}.utils button .ico{display:none}#condition{font-size:11px}.stats strong{font-size:15px}.tools button{padding:0 6px}.tools #speed{padding-left:6px}.status{font-size:11px}.toolbar .tools{gap:4px}.selector select{padding-left:34px;padding-right:29px}.selector .ico{left:9px}.selector .down{left:auto}.readouts label:before{width:9px}.readouts label{font-size:10.5px}.chart{margin-right:8px}}
+@media(max-width:355px){.tools #time,.tools .status i{display:none}.toolbar .tools{flex-wrap:wrap;gap:5px}.tools #replay,.tools #play{font-size:12px;gap:3px}.tools #play{padding:0 5px}.tools .ico{width:13px}.tools .status{font-size:11px}.tools .sep{margin:0}.tools #speed{font-size:12px}.utils .ghost{font-size:11px}.num input{font-size:14px}}
+@media(min-width:1051px) and (max-height:810px){
+ .top{height:59px}.toolbar{min-height:65px;padding:10px 0}.hint{margin-top:12px;padding-block:13px}footer{padding-block:9px}
+ .training{padding-block:10px;margin-bottom:12px}#assignment{margin-top:8px}
+ body:has(#training:not([hidden])) .grid>.card{min-height:450px}
+ body:has(#training:not([hidden])) .chart{min-height:235px}
+ body:has(#training:not([hidden])) .scene{min-height:193px}
+ body:has(#training:not([hidden])) .param{min-height:91px;gap:5px;padding-block:9px}
+ body:has(#training:not([hidden])) .cardHead{min-height:50px;padding-block:10px 7px}
+ body:has(#training:not([hidden])) .stats{padding-block:10px 13px}
+ body:has(#training:not([hidden])) .procSettings{padding-block:10px 14px}
+ body:has(#training:not([hidden])) .load{margin-top:9px;padding-top:10px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap top row">
+<div class="brand row"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="brand" x1=".2" x2=".8" y2="1"><stop stop-color="#377ef9"/><stop offset="1" stop-color="#1254d9"/></linearGradient></defs><rect width="40" height="40" rx="11" fill="url(#brand)"/><path d="M6 27h8V15h20" stroke="#bedaff" opacity=".85" stroke-dasharray="3 3" stroke-width="1.6" fill="none"/><path d="M6 28h4C15 28 15 9 20 9c5 0 4 10 8 10 3 0 3-4 6-4" fill="none" stroke-width="2.7" stroke="white" stroke-linecap="round"/></svg><h1>PID 调试实验室</h1></div>
+<nav class="nav" aria-label="学习模式"><button class="on" id="free"><i data-icon="tune"></i>自由调试</button><button id="learn"><i data-icon="cap"></i>分步练习</button></nav>
+<div class="row utils"><button class="ghost" id="guide"><i data-icon="book"></i>整定手册</button><span class="sep"></span><button class="ghost" id="export"><i data-icon="download"></i>导出 CSV</button></div>
+</div></header>
+<main class="wrap">
+<div class="between toolbar">
+ <div class="row"><div class="selector"><i id="plantIcon" data-icon="drop"></i><select id="model" aria-label="被控对象"><option value="tank">水箱液位</option><option value="heat">换热器温度</option><option value="flow">管道流量</option></select><i class="down" data-icon="down"></i></div><span class="sub" id="condition"></span></div>
+ <div class="tools">
+  <div class="row status" id="status"><i></i><span id="stateText">即时预览</span></div><span id="time"></span><span class="sep"></span>
+  <div class="selector"><select id="speed" aria-label="动态运行速度" title="动态运行速度"><option value=".5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option></select><i class="down" data-icon="down"></i></div>
+  <button id="replay" class="small" title="从初始工况重新运行"><i data-icon="reset"></i>重跑</button>
+  <button id="play" class="primary"><i data-icon="play"></i>动态运行</button>
+ </div>
+</div>
+<section class="card training" id="training" hidden>
+ <div class="lessons" id="lessons"></div>
+ <div class="between" id="assignment"><div><h2 id="task"></h2><p id="directions"></p><div id="goals"></div></div>
+ <div class="row"><button class="ghost small" id="solution">看提示</button><button id="next" class="lightBlue" disabled>下一关</button></div></div>
+ <p class="formula" id="lessonTip" hidden></p>
+</section>
+<div class="grid">
+<section class="card proc">
+ <div class="between cardHead"><h2>过程模拟</h2><button class="ghost" id="settings"><i data-icon="gear"></i>对象参数</button></div>
+ <div class="scene"><svg id="plant" viewBox="0 0 264 240" role="img" aria-label="设备状态示意图"></svg></div>
+ <div class="procSettings">
+ <div class="between"><label class="label" for="sp">设定值 <span class="var">SP</span></label><span class="unit" id="spUnit">%</span></div>
+ <div class="stepper"><button id="minus" aria-label="设定值减5"><i data-icon="minus"></i></button><input type="number" id="sp" min="0" max="100" step="0.1" inputmode="decimal"><button id="plus" aria-label="设定值加5"><i data-icon="plus"></i></button></div>
+ <input type="range" min="0" max="100" step=".5" id="spRange" aria-label="设定值滑块">
+ <div class="load"><button id="disturb" aria-pressed="false"></button><div id="distText" class="sub"></div></div>
+ </div>
+</section>
+<section class="card trend" id="trend">
+ <div class="between cardHead"><h2>响应曲线</h2><div class="row trendActions"><button id="pin"></button><button class="ghost iconBtn" id="expand" aria-label="放大曲线" title="放大曲线"><i data-icon="expand"></i></button></div></div>
+ <div class="readouts">
+  <div class="sp"><label>设定值 SP</label><b id="vSp"></b><span class="unit" id="uSp"></span></div>
+  <div class="pv"><label>过程值 PV</label><b id="vPv"></b><span class="unit" id="uPv"></span></div>
+  <div class="mv"><label>控制输出 MV</label><b id="vMv"></b><span class="unit">%</span></div>
+ </div>
+ <div id="refstrip" hidden></div>
+ <div class="chart" id="chart"><canvas id="graph" tabindex="0" role="img" aria-label="上图为设定值和过程值，下图为输出。左右方向键逐点查看，Esc 退出。"></canvas><div class="tip" id="tip" hidden></div></div>
+ <div class="stats" id="stats"></div>
+</section>
+<section class="card controller">
+ <div class="between cardHead"><h2>PID 控制器</h2><div class="switcher"><button class="on" id="auto">自动</button><button id="manual">手动</button></div></div>
+ <div id="paramList"></div>
+ <div id="handBox" hidden><div class="between"><label class="label" for="hand">手动输出 MV</label><div class="num"><input type="number" id="hand" min="0" max="100" step=".1" inputmode="decimal"><span class="unit">%</span></div></div><input type="range" min="0" max="100" step=".5" id="handRange" aria-label="手动输出滑块"><div class="between ends"><span>0%</span><span>100%</span></div><p id="handText"></p><p class="sub">观察改变 MV 后，PV 等多久才开始响应、最终变化多少。自动控制时，PID 会根据偏差调节 MV。</p></div>
+ <div class="cfoot"><div class="between" id="awRow"><span>抗积分饱和 <button class="info" data-help="aw" aria-label="了解抗积分饱和"><i data-icon="info"></i></button></span><label class="toggle"><input type="checkbox" id="aw" aria-label="抗积分饱和"></label></div><button id="resetGains"><i data-icon="reset"></i><span>恢复默认参数</span></button></div>
+</section>
+</div>
+<section class="hint card" id="hintBox">
+ <div class="bubble"><i data-icon="bulb"></i></div>
+ <div><h2 id="hintTitle">调试提示</h2><p id="hint"></p></div>
+ <button id="startLesson">开始分步练习<i data-icon="arrow"></i></button>
+</section>
+<footer class="between"><span id="simNote"></span><button class="ghost" id="details"><i data-icon="wave"></i>查看 P、I、D 分量</button></footer>
+</main>
+<dialog id="modal" aria-labelledby="dialogTitle"><div class="between dialogHead"><h2 id="dialogTitle"></h2><button id="close" class="ghost iconBtn" aria-label="关闭"><i data-icon="close"></i></button></div><div id="dialogBody" class="dialogBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+
+"use strict";
+const dt=.05;
+const plants={
+ tank:{name:"水箱液位",unit:"%",inlet:"进水阀",outlet:"出水",pv:"液位",loadName:"额外出流",T:60,step:4,base:35,sp:65,k:1,tau:10,lag:1.2,delay:2,kp:2,ti:6,td:1.2,minI:1,maxI:40,maxD:6,draw:"tank"},
+ heat:{name:"换热器温度",unit:"℃",inlet:"蒸汽阀",outlet:"热水",pv:"温度",loadName:"冷水负载",T:300,step:20,base:35,sp:60,k:1.1,tau:48,lag:10,delay:12,kp:1.6,ti:47,td:7,minI:5,maxI:180,maxD:30,draw:"heat"},
+ flow:{name:"管道流量",unit:"m³/h",inlet:"调节阀",outlet:"用水",pv:"流量",loadName:"旁路分流",T:20,step:1,base:35,sp:60,k:1,tau:2.5,lag:.35,delay:.35,kp:1.5,ti:2.4,td:.2,minI:.2,maxI:12,maxD:1.5,draw:"flow"}
+};
+const clip=(x,a=0,b=100)=>Math.min(b,Math.max(a,x));
+const ticks=t=>Math.round(t/dt);
+function defaults(id){
+ const p=plants[id];
+ return {...p,id,u0:35,iOn:true,dOn:false,aw:true,manual:false,hand:60,noise:0,load:false,loadSize:12};
+}
+// Signals are in 0..100 engineering spans. The actuator is biased at u0.
+class Loop{
+ constructor(c){
+  this.n=0; this.y=c.base; this.meas=c.base; this.u=c.u0; this.valve=c.u0;
+  this.bias=c.u0; this.integral=0; this.rate=0; this.wasMan=false; this.seed=1973;
+  this.history=[]; this.delay=ticks(c.delay); this.queue=new Float64Array(this.delay).fill(c.u0);
+  this.events=[]; this.lastSP=c.base; this.pulse=null;
+ }
+ sample(c){
+  const n=this.n, t=n*dt, changed=n>=ticks(c.step);
+  const sp=changed?c.sp:c.base;
+  if(this.lastSP!==sp){this.events.push({n,sp,from:this.meas});this.lastSP=sp}
+  let load=c.load && n>=ticks(c.T*.5) && n<ticks(c.T*.7)?c.loadSize:0;
+  if(this.pulse && n>=this.pulse.start && n<this.pulse.end)load=c.loadSize;
+  this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
+  const pv=clip(this.y+c.noise*(this.seed/2147483648-1));
+  const err=sp-pv;
+  const filter=Math.max(dt,c.td/8);
+  this.rate+=(pv-this.meas-this.rate*dt)/(filter+dt);
+  this.meas=pv;
+  let P=c.kp*err,D=c.dOn?-c.kp*c.td*this.rate:0;
+  if(c.manual){
+   this.u=(changed||this.earlyHand)?c.hand:c.u0; this.integral=0; P=D=0;
+  }else{
+   if(!c.iOn)this.integral=0;
+   if(this.wasMan){
+    if(c.iOn)this.integral=this.u-this.bias-P-D;
+    else this.bias=this.u-P-D;
+   }else if(c.iOn){
+    const di=c.kp*err*dt/c.ti, raw=this.bias+P+this.integral+D;
+    // Conditional integration. Always allow a change that brings a saturated output back.
+    if(!c.aw || (di>0?raw<100:raw>0))this.integral+=di;
+   }
+   this.u=clip(this.bias+P+this.integral+D);
+  }
+  this.wasMan=c.manual;
+  const a={n,t,sp,pv,y:this.y,mv:this.u,err,P,I:this.integral,D,load,bias:this.bias,man:c.manual,kp:c.kp,ti:c.iOn?c.ti:0,td:c.dOn?c.td:0,aw:c.aw};
+  this.history.push(a);
+  let delayed=this.u;
+  if(this.delay){const idx=n%this.delay;delayed=this.queue[idx];this.queue[idx]=this.u}
+  this.valve+=(delayed-this.valve)*(-Math.expm1(-dt/c.lag));
+  const eq=c.base+c.k*(this.valve-c.u0-load);
+  this.y=clip(this.y+(eq-this.y)*(-Math.expm1(-dt/c.tau)));
+  this.n++;
+ }
+ to(c,n){while(this.n<=n)this.sample(c);return this}
+ get last(){return this.history[this.history.length-1]}
+}
+function stats(loop,c){
+ const h=loop.history,end=loop.last,e=loop.events.at(-1);
+ const m={os:null,rise:null,settle:null,error:end.err,peakError:0,travel:0,clipTime:0,band:null};
+ if(!e||Math.abs(e.sp-e.from)<.001)return m;
+ const amp=e.sp-e.from, band=Math.abs(amp)*.02; m.band=band;
+ const first=Math.max(e.n,0);let t10=null,t90=null,lastBad=first-1,peak=0;
+ for(let i=first;i<h.length;i++){
+  const a=h[i],f=(a.pv-e.from)/amp;
+  if(t10==null&&f>=.1)t10=i;
+  if(t90==null&&f>=.9)t90=i;
+  peak=Math.max(peak,f-1);
+  if(Math.abs(a.err)>band)lastBad=i;
+  if(a.load>0||i>=ticks(c.T*.5))m.peakError=Math.max(m.peakError,Math.abs(a.err));
+  if(i>=ticks(c.T*.75))m.travel+=Math.abs(a.mv-h[i-1].mv);
+  if(i<end.n&&(a.mv>=99.999||a.mv<=.001))m.clipTime+=dt;
+ }
+ m.clipTime=Math.round(m.clipTime*100)/100; m.os=100*peak; m.rise=t90===null?null:(t90-t10)*dt;
+ if(end.n-lastBad>=ticks(Math.min(2,c.T*.05)))m.settle=(lastBad+1-first)*dt;
+ return m;
+}
+function calc(c){return new Loop(c).to(c,ticks(c.T))}
+
+const shapes={
+ tune:'<path d="M3 5h4m4 0h10M3 12h11m4 0h3M3 19h3m4 0h11"/><circle cx="9" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/>',
+ cap:'<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/>',
+ book:'<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+ drop:'<path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8 14q0 3 3 4"/>',
+ heat:'<path d="M9 13V5a3 3 0 1 1 6 0v8a5 5 0 1 1-6 0ZM12 8v9"/><circle cx="12" cy="17" r="1"/>',
+ flow:'<path d="M3 6c5-5 11 5 18 0M3 12c5-5 11 5 18 0M3 18c5-5 11 5 18 0"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',reset:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',
+ play:'<path d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20z"/>',pause:'<path d="M6 4h4v16H6zm8 0h4v16h-4z"/>',
+ fast:'<path d="m3 5 9 7-9 7zm10 0 9 7-9 7z"/>',
+ gear:'<path d="m9.5 3 .5-1h4l.8 2.4 2 .9 2.5-1 2 3.5-2 2v4.4l2 2-2 3.5-2.5-1-2 .9L14 22h-4l-.8-2.4-2-.9-2.5 1-2-3.5 2-2V9.8l-2-2 2-3.5 2.5 1 2-.9Z"/><circle cx="12" cy="12" r="3.4"/>',
+ minus:'<path d="M5 12h14"/>',plus:'<path d="M5 12h14M12 5v14"/>',
+ bolt:'<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>',
+ pin:'<path d="m15 3 6 6-3 1-5 5-1 5-8-8 5-1 5-5ZM3 21l5-5"/>',
+ expand:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>',shrink:'<path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>',
+ bulb:'<path d="M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4zm1 4h4M12 17v-5m-2-2 2 2 2-2"/>',
+ arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ wave:'<path d="M2 12h5l3-8 4 16 3-8h5"/>'
+};
+const $=id=>document.getElementById(id);
+const icon=(name,cls="")=>'<svg aria-hidden="true" class="ico '+cls+'" viewBox="0 0 24 24">'+shapes[name]+'</svg>';
+document.querySelectorAll("[data-icon]").forEach(el=>{const name=el.dataset.icon,id=el.id;el.outerHTML=icon(name,el.className).replace("<svg ",id?'<svg id="'+id+'" ':"<svg ")});
+const f=(x,n=1)=>Math.abs(x)<.5*10**-n?(0).toFixed(n):x.toFixed(n);
+const val=x=>+x.toFixed(2);
+const unitErr=()=>c.id==="tank"?"百分点":c.unit;
+const numTime=t=>val(t)+" s";
+const setText=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v};
+let c=defaults("tank"),loop=calc(c),ref=null,mode="preview",stage=-1,freeState=null,hover=null,selectedStage=0,completed=new Set(),lastFrame=0,frac=0;
+const inClass=()=>stage>=0;
+const live=()=>mode==="running"||mode==="paused";
+let toastTimer;
+function toast(message){setText("toast",message);$("toast").hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,2700)}
+
+function drawPlant(){
+ const isHeat=c.id==="heat",isFlow=c.id==="flow";
+ const defs=`<defs>
+  <linearGradient id="glass"><stop stop-color="#dbe8f7"/><stop offset=".13" stop-color="#f3f9ff"/><stop offset=".51" stop-color="#fff"/><stop offset=".87" stop-color="#eef5ff"/><stop offset="1" stop-color="#d4e2f3"/></linearGradient>
+  <linearGradient id="steel"><stop stop-color="#90a6c0"/><stop offset=".4" stop-color="#eef4ff"/><stop offset=".8" stop-color="#becde0"/><stop offset="1" stop-color="#8ea4c0"/></linearGradient>
+  <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#70caff"/><stop offset=".55" stop-color="#3a97f2"/><stop offset="1" stop-color="#236dd8"/></linearGradient>
+  <linearGradient id="warm"><stop stop-color="#e9a23c"/><stop offset=".45" stop-color="#ffd690"/><stop offset="1" stop-color="#f29939"/></linearGradient>
+  <clipPath id="inside"><rect x="51" y="67" width="160" height="140" rx="12"/></clipPath>
+ </defs>`;
+ const pipe=(path,col="#3094f1")=>`<g fill="none" stroke-linejoin="round"><path d="${path}" stroke="#93aac5" stroke-width="15"/><path d="${path}" stroke="#e1ecfa" stroke-width="12"/><path d="${path}" stroke="${col}" stroke-opacity=".48" stroke-width="7"/><path class="moving" d="${path}" stroke="${col}" stroke-width="4"/></g>`;
+ const valve=(x,y)=>`<g transform="translate(${x},${y})"><path d="M0-6v-10" stroke="#485c76" stroke-width="4"/><rect x="-11" y="-24" width="22" height="11" fill="#354f71" rx="3"/><rect x="-7" y="-21" width="9" height="3.5" fill="#62e1c5" rx="1.5"/><path d="M-14-10 14 10V-10L-14 10Z" stroke="#036c71" fill="#15baa3" stroke-linejoin="round" stroke-width="1.5"/><circle r="3.8" fill="white" stroke="#006b68" stroke-width="2"/></g>`;
+ const label=(x,y,text,attr="")=>`<text x="${x}" y="${y}" font-size="12.5" fill="#4b6584" ${attr}>${text}</text>`;
+ const arrow=(x,y,col)=>`<path d="M${x-4} ${y-5}l7 5-7 5" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const mvText=label(0,0,c.inlet+" ","font-weight='550'").replace("</text>",'<tspan fill="#008c79" font-weight="650" id="valveValue"></tspan></text>');
+ let content="";
+ if(isFlow){
+ content=pipe("M9 147H254")+arrow(21,147,"#156dd8")+arrow(248,147,"#156dd8")+valve(61,147)+`<g transform="translate(9 105)">${mvText}</g>
+ <path d="M165 147V93" stroke="#8399b7" stroke-width="10"/><path d="M165 147V93" stroke="url(#steel)" stroke-width="7"/>
+ <rect x="132" y="126" width="66" height="43" rx="7" fill="url(#glass)" stroke="#91a7c3" stroke-width="2"/>
+ <rect x="137" y="132" width="56" height="31" rx="3" fill="#c3e6ff"/>
+ <path d="M142 148h45m-7-7 7 7-7 7" stroke="#3896f4" stroke-width="3" fill="none"/>
+ <circle cx="165" cy="68" r="48" fill="white" stroke="#91a8c6" stroke-width="3"/>
+ <path d="M132 83a36 36 0 1 1 66 0" fill="none" stroke="#dce9f8" stroke-width="5" stroke-linecap="round"/>
+ <path id="dial" d="M132 83a36 36 0 1 1 66 0" fill="none" stroke="#2264e8" pathLength="100" stroke-dasharray="60 100" stroke-width="5" stroke-linecap="round"/>
+ <text x="165" y="73" id="insideValue" text-anchor="middle" font-size="21" fill="#1c5bbf" font-weight="700"></text>${label(165,92,c.unit,'text-anchor="middle"')}
+ ${label(165,192,'流量计 FT','text-anchor="middle" font-weight="550"')}`;
+ }else{
+ const hot=isHeat?"#f59f34":"#3193f5";
+ content=`<ellipse cx="131" cy="216" rx="99" ry="7" fill="#dce7f4" opacity=".6"/>
+ ${pipe("M8 40H114Q130 40 130 56V79",hot)}${arrow(19,40,hot)}${valve(65,40)}
+ <g transform="translate(95 23)">${mvText}</g>
+ ${pipe("M201 187H255",isHeat?"#e99847":"#3498fb")}${arrow(247,187,hot)}
+ <rect x="222" y="176" width="6" height="22" rx="1" fill="url(#steel)" stroke="#8199b9"/>
+ <rect x="119" y="56" width="22" height="6" rx="1" fill="url(#steel)" stroke="#8199b9"/>
+ <rect x="47" y="63" width="168" height="148" rx="16" fill="url(#glass)" stroke="#819dbe" stroke-width="2"/>
+ <g clip-path="url(#inside)">
+ <rect x="51" y="67" width="160" height="140" fill="url(#glass)"/>
+ ${isHeat?`<rect x="51" y="82" width="160" height="128" fill="#ffefda"/><rect id="heatFill" x="51" y="82" width="160" height="128" fill="#f89931" opacity=".25"/>
+ <path d="M130 67v24H85a9 9 0 0 0 0 18h91a9 9 0 0 1 0 18H85a9 9 0 0 0 0 18h91a9 9 0 0 1 0 18H85a9 9 0 0 0 0 18h45v30" stroke="#cf7820" stroke-width="9" fill="none"/><path d="M130 67v24H85a9 9 0 0 0 0 18h91a9 9 0 0 1 0 18H85a9 9 0 0 0 0 18h91a9 9 0 0 1 0 18H85a9 9 0 0 0 0 18h45v30" stroke="url(#warm)" stroke-width="6" fill="none"/>
+ <rect x="79" y="114" rx="8" width="104" height="37" fill="white" opacity=".95"/>`:`
+ <path d="M126 67h8v135h-8z" fill="#7acaff" opacity=".65" id="stream"/>
+ <g id="liquid"><path d="M51 0q20-5 40 0t40 0t40 0t40 0V150H51Z" fill="url(#water)"/><path d="M51 0q20-5 40 0t40 0t40 0t40 0" fill="none" stroke="#2c94ef" stroke-width="1.8"/>
+ <g fill="none" stroke="#d9f4ff" stroke-width="1.2" opacity=".62"><circle cx="94" cy="24" r="3"/><circle cx="115" cy="14" r="2"/><circle cx="180" cy="40" r="3.5"/><circle cx="170" cy="55" r="1.8"/><circle cx="82" cy="60" r="2"/></g></g>
+ <rect x="60" y="69" width="6" height="136" rx="3" fill="white" opacity=".3"/>
+ <rect x="199" y="69" width="4" height="136" rx="2" fill="white" opacity=".3"/>`}
+ </g>
+ ${isHeat?"":Array.from({length:11},(_,i)=>`<path d="M${i%5?39:34} ${207-i*14}H45" stroke="#96aac3" stroke-width="1.4"/>${i%5?"":label(29,211-i*14,String(10*i),"text-anchor='end'")}`).join("")+
+ '<g id="spLine"><path d="M50 0h163" fill="none" stroke="#e88920" stroke-width="1.8" stroke-dasharray="6 4"/><path d="M215 0l8-5V5Z" fill="#e88920"/><text x="227" y="4" fill="#d87912" font-weight="650" font-size="12">SP</text></g>'}
+ <text x="131" y="141" id="insideValue" text-anchor="middle" font-weight="700" font-size="23" fill="${isHeat?"#bd5e14":"white"}"></text>
+ ${label(232,211,c.outlet,"text-anchor='middle'")}`;
+ }
+ $("plant").innerHTML=defs+content;
+}
+function plantState(a){
+ setText("valveValue",f(a.mv)+"%");
+ setText("insideValue",f(a.pv)+(c.id==="flow"?"":c.unit));
+ if(c.id==="tank"){
+  const level=207-1.4*a.y;
+  $("liquid").setAttribute("transform","translate(0 "+level+")");
+  $("spLine").setAttribute("transform","translate(0 "+(207-a.sp*1.4)+")");
+  $("insideValue").setAttribute("y",level>166?143:level+(207-level)/2+8);
+  $("insideValue").setAttribute("fill",level>166?"#1757ad":"white");
+  $("stream").style.opacity=a.mv/140;
+ }else if(c.id==="heat")$("heatFill").setAttribute("opacity",a.y/125);
+ else $("dial").setAttribute("stroke-dasharray",a.y+" 100");
+}
+
+const blue="#2369ec",amber="#e58a23",teal="#009b89",purple="#8759ca";
+let chartX,chartW,metrics;
+function plot(){
+ const canvas=$("graph"),ctx=canvas.getContext("2d"),W=canvas.clientWidth,H=canvas.clientHeight;
+ if(W<50||H<100)return;
+ const ratio=Math.min(devicePixelRatio||1,3);
+ if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio)}
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,W,H);
+ const narrow=W<430, left=narrow?32:38,right=W-(narrow?9:13),top=17,base=H-28,mid=Math.round((base-top-30)*.65+top),low=mid+30;
+ const h=loop.history,tot=ticks(c.T);
+ const x=n=>left+n/tot*(right-left);chartX=left;chartW=right-left;
+ let min=Math.min(c.base,c.sp),max=Math.max(c.base,c.sp);
+ function scan(list){for(const a of list){min=Math.min(min,a.pv,a.sp);max=Math.max(max,a.pv,a.sp)}}
+ scan(h);if(ref)scan(ref.h);
+ let y0=Math.max(0,Math.floor((min-4)/10)*10),y1=Math.min(100,Math.ceil((max+4)/10)*10);
+ while(y1-y0<40){if(y0>=10)y0-=10;else if(y1<=90)y1+=10;if(y1-y0<40&&y1<=90)y1+=10}
+ if(y1-y0>60){y0=Math.floor(y0/20)*20;y1=Math.ceil(y1/20)*20}
+ const y=v=>mid-(v-y0)/(y1-y0)*(mid-top),u=v=>base-v/100*(base-low);
+ const grid="#e4ebf4",muted="#72859f";
+ const line=(x1,y1,x2,y2,color=grid,dash=[],w=1)=>{ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
+ const text=(s,X,Y,align="right",color=muted,bold=false)=>{ctx.fillStyle=color;ctx.font=(bold?"600 ":"")+(narrow?11:12)+'px "Segoe UI", Arial, "Microsoft YaHei",sans-serif';ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(s,X,Y)};
+ const dot=(X,Y,col,r=3.6)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(X,Y,r,0,Math.PI*2);ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle="#fff";ctx.setLineDash([]);ctx.stroke()};
+ ctx.lineJoin="round";ctx.lineCap="round";
+ const ticksX=c.T===20? (narrow?4:5) :6;
+ for(let j=0;j<=ticksX;j++){
+  const v=c.T*j/ticksX,X=Math.round(x(tot*j/ticksX))+.5;
+  line(X,top,X,mid,grid,[3,4]);line(X,low,X,base,grid,[3,4]);
+  text(j===ticksX?v+" s":v,X+(j===ticksX?6:0),base+17,j===ticksX?"right":"center");
+ }
+ const tickY=(y1-y0)>60?20:10;
+ for(let v=y0;v<=y1;v+=tickY){
+  const Y=Math.round(y(v))+.5;line(left,Y,right,Y);text(v,left-8,Y);
+ }
+ for(let v of [0,50,100]){
+  const Y=Math.round(u(v))+.5;line(left,Y,right,Y);text(v,left-8,Y)
+ }
+ const band=(start,end)=>{
+  const X=x(start),width=x(end)-X;
+  ctx.fillStyle="#f9b6421c";ctx.fillRect(X,top,width,mid-top);ctx.fillRect(X,low,width,base-low);
+  line(X,top,X,mid,"#efbd72",[4,4]);line(X+width,top,X+width,mid,"#efbd72",[4,4]);
+  if(width>=30)text("扰动",X+width/2,top+11,"center","#b97013");
+ };
+ let start=-1;
+ for(const a of h){if(a.load&&start<0)start=a.n;if(!a.load&&start>=0){band(start,a.n);start=-1}}
+ if(start>=0)band(start,h.length-1);
+ if(metrics.band!=null&&!c.manual){
+  const e=loop.events.at(-1);
+  ctx.fillStyle="#377cf012";ctx.fillRect(x(e.n),y(e.sp+metrics.band),x(loop.last.n)-x(e.n),metrics.band*2/(y1-y0)*(mid-top));
+ }
+ function path(list,key,fy,color,weight,dash=[],fill=false){
+  ctx.beginPath();let old=null;
+  for(let a of list){
+   const X=x(a.n),Y=fy(a[key]);
+   if(!old)ctx.moveTo(X,Y);
+   else{if((key==="sp"||key==="mv")&&Math.abs(a[key]-old[key])>.75)ctx.lineTo(X,fy(old[key]));ctx.lineTo(X,Y)}
+   old=a;
+  }
+  ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();
+  if(fill){
+   const bottom=key==="mv"?base:mid,from=key==="mv"?low:top;
+   const grad=ctx.createLinearGradient(0,from,0,bottom);
+   grad.addColorStop(0,color+"20");grad.addColorStop(1,color+"02");
+   ctx.lineTo(x(list.at(-1).n),bottom);ctx.lineTo(left,bottom);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+  }
+ }
+ if(ref){path(ref.h,"pv",y,purple,1.8,[5,4]);path(ref.h,"mv",u,purple,1.7,[5,4])}
+ path(h,"pv",y,blue,2.6,[],true);path(h,"mv",u,teal,2.2,[],true);
+ path(h,"sp",y,amber,2,[6,5]);
+ const a=loop.last;dot(x(a.n),y(a.pv),blue,4.2);dot(x(a.n),u(a.mv),teal,4);
+ if(hover!=null){
+  const i=clip(hover,0,a.n),b=h[i],X=x(i);
+  line(X,top,X,base,"#859bb7",[3,4]);dot(X,y(b.sp),amber,4);dot(X,y(b.pv),blue,4.6);dot(X,u(b.mv),teal,4);
+  const tip=$("tip"),item=(s,n,unit,col)=>'<div class="between"><span style="color:'+col+'">'+s+'</span><b>'+f(n,2)+' '+unit+'</b></div>';
+  tip.hidden=false;tip.innerHTML='<b>'+numTime(b.t)+'</b> · '+(b.man?"手动":"自动")+item("SP",b.sp,c.unit,"#ffc376")+item("PV",b.pv,c.unit,"#87bcff")+item("MV",b.mv,"%","#64ecd6")+(b.load?item("扰动",b.load,"%","#ffc376"):"")+(ref?.h[i]?item("对比 PV",ref.h[i].pv,c.unit,"#d1b4ff")+item("对比 MV",ref.h[i].mv,"%","#d1b4ff"):"");
+  tip.style.left=clip(X+(X>W/2?-tip.offsetWidth-12:12),0,W-tip.offsetWidth)+"px";tip.style.top="7px";
+ }else $("tip").hidden=true;
+}
+function inspect(e){const b=$("graph").getBoundingClientRect();hover=clip(Math.round((e.clientX-b.left-chartX)/chartW*ticks(c.T)),0,loop.last.n);plot()}
+function clearInspect(){hover=null;plot()}
+$("graph").addEventListener("pointermove",inspect);
+$("graph").addEventListener("pointerdown",inspect);
+$("graph").addEventListener("pointerleave",clearInspect);
+$("graph").onblur=clearInspect;
+$("graph").onkeydown=e=>{if(["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();hover=clip((hover??0)+(e.key==="ArrowRight"?1:-1)*(e.shiftKey?20:1),0,loop.last.n);plot()}};
+function expand(){
+ const on=$("trend").classList.toggle("large");$("expand").innerHTML=icon(on?"shrink":"expand");$("expand").title=on?"收起曲线":"放大曲线";$("expand").setAttribute("aria-label",$("expand").title);clearInspect()
+}
+$("expand").onclick=expand;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").open){if(hover!=null)clearInspect();else if($("trend").classList.contains("large"))expand()}});
+
+const lessons=[
+ {name:"纯比例",model:"tank",init:{kp:.6,iOn:false},keys:["kp"],
+  task:"只调 Kp，让液位更接近设定值",how:"从 0.6 逐步增加比例增益。看蓝线最终离橙线还有多远，再试试增益过大的情况。",
+  goals:m=>[["末端偏差绝对值 ≤ 10.5 个百分点",Math.abs(m.error)<=10.5],["无超调",m.os<.001],["末段输出平稳",m.travel<=.5]],
+  tip:"试试 Kp = 2。此时目标是 65%，液位约为 55%。纯比例要靠持续存在的偏差维持额外阀门开度。末段平稳要求最后 15 秒 MV 的累计变化不超过 0.5 个百分点。"},
+ {name:"积分消差",model:"tank",init:{kp:1.5,ti:24,iOn:false},keys:["iOn","ti"],
+  task:"打开积分，消除纯比例留下的静差",how:"固定 Kp = 1.5。启用 Ti，再从 24 s 逐步减小。积分太强时，液位容易冲过目标。",
+  goals:m=>[["已启用积分",c.iOn],["超调 ≤ 5%",m.os<=5],["调节时间 ≤ 28 s",m.settle!=null&&m.settle<=28],["末端偏差绝对值 ≤ 0.3 个百分点",Math.abs(m.error)<=.3]],
+  tip:"试着把 Ti 依次设为 16、10、5 s，比较到达目标的速度和超调。这个对象在 Ti = 10 s 时可以同时满足要求。"},
+ {name:"微分制动",model:"heat",init:{td:2},keys:["dOn","td"],
+  task:"用微分降低换热器的温度超调",how:"先固定当前 PI 曲线，打开微分，再逐渐增大 Td。观察温度快速上升时，蒸汽阀是否提前关小。",
+  goals:m=>[["已启用微分",c.dOn],["超调 ≤ 15%",m.os<=15],["上升时间 ≤ 33 s",m.rise!=null&&m.rise<=33],["调节时间 ≤ 175 s",m.settle!=null&&m.settle<=175]],
+  tip:"依次试 Td = 2、7、15 s。取 7 s 可以达标。D 对测量值的变化率作出反应，变化越快，反向修正越明显。过强会拖慢响应，也会放大测量噪声。"},
+ {name:"负载扰动",model:"flow",init:{kp:.8,ti:4,load:true},keys:["kp","ti"],
+  task:"让流量在旁路分流后快速恢复",how:"10–14 s 有额外分流。先增加 Kp，再缩短 Ti。留意扰动开始时的下跌和撤销后的反弹。",
+  goals:m=>[["10 s 后最大偏差 "+f(m.peakError,2)+" ≤ 3.8 m³/h",m.peakError<=3.8],["超调 ≤ 15%",m.os<=15],["调节时间 ≤ 17 s",m.settle!=null&&m.settle<=17]],
+  tip:"试试 Kp = 3、Ti = 2 s。这里的调节时间从第 1 秒设定值跳变算起，包括最后一次受扰动后重新进入误差带的时间。"},
+ {name:"积分饱和",model:"tank",init:{kp:2,ti:10,aw:false,sp:85},keys:["aw"],
+  task:"减少输出到达上限后的积分累积",how:"先固定曲线，找到 MV 停在 100% 的区间。切换抗积分饱和，观察阀门开始回关的时刻。",
+  goals:m=>[["已启用抗积分饱和",c.aw],["超调 ≤ 5%",m.os<=5],["输出限幅 "+f(m.clipTime)+" s ≤ 10 s",m.clipTime<=10]],
+  tip:"打开“抗积分饱和”。输出已到上限时，继续累加正向偏差只会让阀门更晚回关。本模型暂停这部分积分，仍允许反向积分。"},
+ {name:"测量噪声",model:"flow",init:{td:.5,dOn:true,noise:.3},keys:["td","dOn"],
+  task:"减轻测量噪声引起的阀门抖动",how:"PV 叠加了 ±0.3 m³/h 的测量噪声。逐步缩短 Td 或关闭 D，观察下图青色曲线。",
+  goals:m=>[["末段 MV 累计变化 "+f(m.travel)+" ≤ 75 个百分点",m.travel<=75],["超调 ≤ 5%",m.os<=5]],
+  tip:"试试 Td = 0.1 s，再关闭微分。看最后 5 秒的输出变化总量。噪声让变化率频繁反转，控制器可能在过程很平稳时仍然频繁动作。"}
+];
+const allowed=key=>!inClass()||lessons[stage].keys.includes(key);
+function beginStage(i){
+ if(!inClass())freeState={c:{...c},ref,loop,mode:mode==="running"?"paused":mode};
+ selectedStage=stage=i;
+ const a=lessons[i];c={...defaults(a.model),...a.init};ref=null;
+ setText("task",a.task);setText("directions",a.how);setText("lessonTip",a.tip);$("lessonTip").hidden=true;setText("solution","看提示");
+ $("lessons").innerHTML=lessons.map((l,j)=>'<button data-i="'+j+'" class="'+(i===j?"on":completed.has(j)?"passed":"")+'">'+(completed.has(j)?"✓ ":j+1+" ")+l.name+'</button>').join("");
+ $("lessons").querySelectorAll("button").forEach(b=>b.onclick=()=>beginStage(+b.dataset.i));
+ preview(true);
+}
+function leaveClass(){
+ if(!inClass())return;
+ ({c,ref,loop,mode}=freeState);freeState=null;stage=-1;hover=null;sync(true);render();
+}
+function score(){
+ if(!inClass())return;
+ const ready=mode==="preview"||mode==="done",list=lessons[stage].goals(metrics);
+ const ok=ready&&list.every(x=>x[1]);
+ $("goals").innerHTML=ready?list.map(([s,pass])=>'<span class="'+(pass?"met":"")+'">'+s+'</span>').join(""):"运行结束后评测，点击“即时预览”可直接查看结果。";
+ if(ok){
+  completed.add(stage);
+  $("lessons").children[stage].textContent="✓ "+lessons[stage].name;
+ }
+ $("next").disabled=!ok;
+ setText("next",!ok?"待达标":stage===lessons.length-1?"完成练习":"已达标，下一关 →");
+}
+$("free").onclick=leaveClass;
+$("learn").onclick=$("startLesson").onclick=()=>{if(!inClass()){beginStage(selectedStage);window.scrollTo(0,0)}};
+$("next").onclick=()=>{if(stage===lessons.length-1){leaveClass();toast("本次已通过 "+completed.size+" / "+lessons.length+" 关，已恢复自由调试工况。")}else beginStage(stage+1)};
+$("solution").onclick=()=>{const h=$("lessonTip").hidden;$("lessonTip").hidden=!h;setText("solution",h?"收起提示":"看提示")};
+
+const specs=[["kp","P","比例增益","增大可加强纠偏"],["ti","I","积分时间","越小，积分越强"],["td","D","微分时间","越大，制动越强"]];
+$("paramList").innerHTML=specs.map(([id,letter,name,help],i)=>`
+<div class="param" id="${id}Box"><div class="between"><div class="row">
+<span class="badge">${letter}</span><label for="${id}" class="label">${name} <span class="var">${["Kp","Ti","Td"][i]}</span></label>
+${i?'<label class="toggle"><input type="checkbox" id="'+id[1]+'On" aria-label="启用'+(i===1?"积分":"微分")+'"></label>':""}</div>
+<div class="num"><input id="${id}" type="number" inputmode="decimal" step="any" aria-label="${name}">${i?'<span class="unit">s</span>':""}</div></div>
+<input type="range" id="${id}Range" aria-label="${name}滑块">
+<div class="between ends"><span id="${id}Min"></span><span>${help}</span><span id="${id}Max"></span></div></div>`).join("");
+const metricData=[["os","超调量"],["rise","上升时间"],["settle","调节时间"],["error","末端偏差"]];
+$("stats").innerHTML=metricData.map(([id,name])=>`<div><label><span id="${id}Title">${name}</span><button class="info" data-help="${id}" aria-label="了解${name}">${icon("info")}</button></label><strong id="m${id}"></strong></div>`).join("");
+function setRange(id,l,h,step,enabled,digits){
+ const r=$(id+"Range"),n=$(id);r.min=n.min=l;r.max=n.max=h;r.step=step;if(["kp","ti","td"].includes(id))n.step="0.01";
+ r.value=c[id];n.value=f(c[id],digits);
+ r.style.setProperty("--pct",(c[id]-l)/(h-l)*100+"%");r.disabled=n.disabled=!enabled;
+ if($(id+"Min")){setText(id+"Min",l);setText(id+"Max",h);$(id+"Box").classList.toggle("off",!enabled)}
+}
+function sync(rebuild=false){
+ if(rebuild){
+  drawPlant();
+  $("plantIcon").innerHTML=shapes[c.id==="tank"?"drop":c.id];
+  $("model").value=c.id;
+  for(const id of ["spUnit","uSp","uPv"])setText(id,c.unit);
+  setText("condition","时间常数 "+numTime(c.tau)+"  ·  纯滞后 "+numTime(c.delay));
+  setText("simNote","离线教学仿真　·　采样周期 50 ms　·　"+numTime(c.step)+" 时阶跃　·　输出 0–100%");
+ }
+ $("training").hidden=!inClass();$("hintBox").hidden=inClass();
+ for(const [id,b] of [["auto",!c.manual],["manual",c.manual],["free",!inClass()],["learn",inClass()]]){
+  $(id).classList.toggle("on",b);$(id).setAttribute("aria-pressed",String(b));
+ }
+ $("paramList").hidden=$("awRow").hidden=c.manual;$("handBox").hidden=!c.manual;
+ $("manual").disabled=$("model").disabled=$("settings").disabled=inClass();
+ $("minus").disabled=!allowed("sp")||c.sp<=0;$("plus").disabled=!allowed("sp")||c.sp>=100;
+ setRange("sp",0,100,.5,allowed("sp"),1);setRange("hand",0,100,.5,true,1);
+ setRange("kp",.1,8,.05,allowed("kp"),2);
+ setRange("ti",c.minI,c.maxI,c.id==="flow"?.05:c.id==="heat"?.5:.1,c.iOn&&allowed("ti"),2);
+ setRange("td",.01,c.maxD,.01,c.dOn&&allowed("td"),2);
+ for(const key of ["iOn","dOn","aw"]){$(key).checked=c[key];$(key).disabled=!allowed(key)||(key==="aw"&&!c.iOn)}
+ $("resetGains").lastElementChild.textContent=inClass()?"重置本关参数":c.manual?"恢复手动输出":"恢复默认参数";
+ const active=live();
+ document.body.classList.toggle("running",mode==="running");
+ $("status").classList.toggle("paused",mode==="paused");
+ setText("stateText",({preview:"即时预览",running:"运行中",paused:"已暂停",done:"已完成"})[mode]);
+ $("play").innerHTML=mode==="running"?icon("pause")+"暂停仿真":icon("play")+(mode==="paused"?"继续运行":"动态运行");
+ $("replay").innerHTML=active||mode==="done"?icon("fast")+"即时预览":icon("reset")+"重置";
+ $("replay").title=active||mode==="done"?"用当前参数从起点重算整段响应":"恢复当前对象的初始工况与参数";
+ $("disturb").disabled=inClass();
+ $("handText").textContent=active?"此时你直接操纵阀门。切回自动时，控制器先跟踪当前输出。":"第 "+c.step+" 秒时，阀门从 35% 切到指定开度。此时 SP 只是参考线。";
+ $("pin").classList.toggle("active",!!ref);
+ $("pin").innerHTML=ref?icon("close")+"取消对比":icon("pin")+"固定对比";
+ $("refstrip").hidden=!ref;
+ if(ref)setText("refstrip","对比 · "+ref.name);
+ updateDisturb();
+}
+function updateDisturb(){
+ const pulse=loop.pulse&&loop.last.n<loop.pulse.end;
+ const active=live()?(pulse||(c.load&&loop.last.load>0)):c.load;
+ const future=live()&&c.load&&loop.last.n<ticks(c.T*.5);
+ let label=live()?(pulse?"撤销扰动":future?"取消定时扰动":active?"撤销扰动":"立即施加扰动"):(c.load?"取消负载扰动":"施加负载扰动");
+ if(inClass()&&c.load)label="定时扰动已启用";
+ if($("disturb").textContent!==label)$("disturb").innerHTML=icon("bolt")+label;
+ $("disturb").setAttribute("aria-pressed",String(!!(active||future)));
+ const duration=live()&&!active&&!future?Math.min(c.T*.2,c.T-loop.last.t):c.T*.2;
+ let msg=c.loadName+" "+c.loadSize+"% · ";
+ if(live()&&active)msg+="剩余 "+f(((pulse?loop.pulse.end:ticks(c.T*.7))-loop.last.n)*dt)+" s";
+ else if(live()&&!future)msg+="持续 "+f(duration)+" s";
+ else msg+=val(c.T*.5)+"–"+val(c.T*.7)+" s";
+ setText("distText",msg);
+}
+function hint(){
+ let title="调试提示",message="";
+ if(c.manual)message="手动时输出由你决定。调高 MV，看蓝线经过多长时间才变化。切回自动后再观察 PID 如何消除偏差。";
+ else if(live())message="现在改参数会从当前时刻生效。试试改变设定值或施加扰动。点“即时预览”可用最新参数重算整轮。";
+ else if(Math.abs(c.sp-c.base)<.001)message="设定值等于初始值，当前没有设定阶跃。把 SP 设为 "+plants[c.id].sp+"，或加入一次负载扰动。";
+ else if(c.noise>.1&&c.dOn)message="测量噪声会被微分放大。固定当前曲线后，试着减小 Td 或关闭微分，比较下图阀门的抖动。";
+ else if(!c.iOn)message="积分已关闭。试着提高 Kp，观察末端偏差能否消失，再开启积分。纯比例通常需要保留一定偏差才能维持输出。";
+ else if(!c.aw&&metrics.clipTime>1)message="输出已触及上限或下限。固定曲线后打开抗积分饱和，看看输出能否更早离开限幅，超调有没有变小。";
+ else if(c.load)message="浅橙色区间表示负载扰动。留意蓝线下跌和负载撤销后的反弹。逐步缩短 Ti，比较恢复速度和超调。";
+ else if(metrics.travel>30||metrics.os>30)message="振荡或超调较明显。先降低 Kp，然后增大 Ti 来减弱积分。每次只改一项，观察后续波峰是否逐渐收小。";
+ else if(ref?.partial){title="局部曲线对比";message="紫色虚线只记录到 "+numTime(ref.h.at(-1).t)+"。本次可比较相同时段的变化。若要比较整轮指标，请在整轮结束后再固定曲线。";}
+ else if(ref){
+  const a=ref.metrics,b=metrics;title="对比结果";
+  const change=(n,m,unit)=>n==null||m==null?"暂时无法比较":Math.abs(n-m)<.05?"基本不变":(m>n?"增加 ":"减少 ")+f(Math.abs(m-n))+unit;
+  message="与紫色虚线相比，超调量"+change(a.os,b.os," 个百分点")+"，调节时间"+change(a.settle,b.settle," s")+"。"+(ref.sp!==c.sp||ref.load!==c.load?"两次工况不同，建议在相同条件下比较。":"继续调整一个参数，观察速度与超调如何变化。");
+ }else if(c.id==="tank"&&c.sp===65&&c.ti===plants.tank.ti&&c.kp===2&&!c.dOn)message="先点“固定对比”，再把积分时间 Ti 从 "+c.ti+" s 调到 10 s。观察蓝线超过橙线的幅度，以及重新稳定需要的时间。";
+ else if(metrics.os>8)message="蓝线越过目标后才回落。试着增大 Ti，减弱积分作用。也可以打开微分，观察它能否让阀门提前回关。";
+ else if(metrics.settle==null)message="在本轮结束前，过程值还没有持续进入误差带。若响应单调且太慢，试着小幅增大 Kp 或缩短 Ti。";
+ else message="把当前曲线固定下来，再改变一个参数。上图看响应速度和超调，下图看阀门有没有频繁动作。";
+ setText("hintTitle",title);setText("hint",message);
+}
+function render(){
+ const a=loop.last;
+ metrics=stats(loop,c);plantState(a);
+ setText("time",f(a.t)+" s");
+ for(const [id,v] of [["vSp",a.sp],["vPv",a.pv],["vMv",a.mv]])setText(id,f(v));
+ for(const [id] of metricData){
+  const m=metrics[id];
+  const unit=id==="os"?"%":id==="error"?c.unit:"s";
+  const value=m==null?(id==="settle"&&loop.events.length&&!live()?"未稳定":"—"):f(m,id==="error"?2:1)+' <small>'+unit+'</small>';
+  if($("m"+id).innerHTML!==value)$("m"+id).innerHTML=value;
+ }
+ setText("errorTitle",live()?"当前偏差":"末端偏差");
+ updateDisturb();score();if(!inClass())hint();plot();
+}
+function preview(rebuild=false){mode="preview";hover=null;loop=calc(c);sync(rebuild);render()}
+function apply(){
+ if(live()&&!inClass()){sync();render()}else preview();
+}
+function edit(id,v){
+ if(!Number.isFinite(v)||!allowed(id)){sync();return}
+ if(id==="hand"&&live())loop.earlyHand=true;
+ const input=$(id);c[id]=+clip(v,+input.min,+input.max).toFixed(id==="sp"||id==="hand"?1:2);apply()
+}
+for(const key of ["kp","ti","td","hand","sp"]){
+ const n=$(key),r=$(key+"Range");
+ r.oninput=()=>edit(key,r.valueAsNumber);
+ n.onchange=()=>edit(key,n.valueAsNumber);
+ n.onkeydown=e=>{if(e.key==="Enter")n.blur()};
+ n.onfocus=()=>n.select()
+}
+for(const key of ["iOn","dOn","aw"])$(key).onchange=()=>{c[key]=$(key).checked;apply()};
+$("plus").onclick=()=>edit("sp",c.sp+5);$("minus").onclick=()=>edit("sp",c.sp-5);
+$("model").onchange=()=>{c=defaults($("model").value);ref=null;preview(true)};
+$("manual").onclick=()=>{if(!c.manual){if(live()){c.hand=+loop.last.mv.toFixed(1);loop.earlyHand=true}c.manual=true;apply()}};
+$("auto").onclick=()=>{if(c.manual){c.manual=false;apply()}};
+$("disturb").onclick=()=>{
+ if(live()){
+  if(loop.pulse&&loop.last.n<loop.pulse.end){loop.pulse=null}
+  else if(c.load&&loop.last.n<ticks(.7*c.T))c.load=false;
+  else loop.pulse={start:loop.n,end:Math.min(ticks(c.T)+1,loop.n+ticks(c.T*.2))};
+ }else c.load=!c.load;
+ apply();
+};
+$("resetGains").onclick=()=>{
+ if(inClass()){beginStage(stage);return}
+ const d=defaults(c.id);
+ if(c.manual)c.hand=d.hand;else for(const key of ["kp","ti","td","iOn","dOn","aw"])c[key]=d[key];
+ apply();
+};
+$("pin").onclick=()=>{
+ if(ref)ref=null;
+ else{
+  const name=c.manual?"手动 MV "+c.hand+"%":"Kp "+c.kp+"  /  Ti "+(c.iOn?c.ti+" s":"关")+"  /  Td "+(c.dOn?c.td+" s":"关");
+  ref={h:loop.history.slice(),partial:live(),sp:c.sp,load:c.load,name:name+"  ·  "+(live()?"前 "+numTime(loop.last.t):"超调 "+(metrics.os==null?"—":f(metrics.os)+"%")),metrics:{...metrics}};
+ }
+ sync();render();
+};
+$("replay").onclick=()=>{
+ if(mode!=="preview"){preview();return}
+ if(inClass()){beginStage(stage);return}
+ c=defaults(c.id);ref=null;preview(true);
+};
+let request=0;
+function frame(now){
+ if(mode!=="running")return;
+ frac+=Math.min(.2,Math.max(0,(now-lastFrame)/1000))*Number($("speed").value)/dt;lastFrame=now;
+ const steps=Math.floor(frac);frac-=steps;
+ if(steps>0){
+  const max=ticks(c.T);loop.to(c,Math.min(max,loop.last.n+steps));
+  if(loop.last.n>=max){mode="done";sync()}
+  render();
+ }
+ if(mode==="running")request=requestAnimationFrame(frame);
+}
+$("play").onclick=()=>{
+ cancelAnimationFrame(request);
+ if(mode==="running")mode="paused";
+ else{
+  if(mode!=="paused"){loop=new Loop(c).to(c,0);hover=null;frac=0}
+  mode="running";lastFrame=performance.now();request=requestAnimationFrame(frame);
+ }
+ sync();render()
+};
+
+const helpText={
+ os:["超调量","从最近一次设定阶跃开始，PV 沿阶跃方向超出目标的最大距离，除以阶跃时目标与 PV 的距离，再乘 100%。向下阶跃也按变化方向计算。","例如液位从 35% 调到 65%，峰值为 68%，超调量为 3 ÷ 30 = 10%。若从未越过目标，超调量为 0，但过程仍可能有偏差。"],
+ rise:["上升时间","从 PV 首次达到阶跃距离的 10% 到首次达到 90% 所用的时间。向下阶跃也按同一规则计算。","时间越短，过程穿过这段范围越快。纯滞后通常发生在 10% 之前，所以还要看整条曲线。没达到 90% 时显示横线。"],
+ settle:["调节时间","从最近一次 SP 跳变到 PV 最后一次进入目标误差带，且一直保持到观测末尾所花的时间。误差带为阶跃时目标与 PV 距离的 ±2%。","液位从 35% 调到 65% 时，误差带为 64.4%–65.6%。本模型至少观察 2 s，流量至少观察 1 s。若还有后续扰动，时间会重新计算。运行中的数值只代表当前观测结果。"],
+ error:["末端偏差","按 SP − PV 计算。正值说明测量值低于目标，负值说明测量值高于目标。液位的差值用百分点理解。","运行中显示当前偏差。末端偏差很小也可能是振荡中刚好经过设定值，要结合末段曲线判断是否真正稳定。"],
+ aw:["抗积分饱和","当阀门已经全开，如果积分还在累加正偏差，液位超过目标后，阀门仍可能无法及时回关。输出到下限时同理。","开启后采用条件积分。输出已到极限时，暂停使它继续超限的积分，保留有助于离开极限的积分。可到第 5 关比较两条曲线。"]
+};
+function modal(title,html){
+ setText("dialogTitle",title);$("dialogBody").innerHTML=html;
+ if(!$("modal").open)$("modal").showModal();$("modal").scrollTop=0;
+}
+$("close").onclick=()=>$("modal").close();
+$("modal").onclick=e=>{if(e.target===$("modal")){const b=$("modal").getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$("modal").close()}};
+document.querySelectorAll("[data-help]").forEach(el=>el.onclick=()=>{const [title,...lines]=helpText[el.dataset.help];modal(title,lines.map(l=>"<p>"+l+"</p>").join(""))});
+$("guide").onclick=()=>modal("PID 整定手册",`
+<h3>第一次调试，先做一次对照</h3>
+<ol><li>在水箱液位的默认工况，点“固定对比”。紫色虚线保留本次 PV 和 MV。</li>
+<li>把 Ti 从 6 s 改为 10 s，比较超调量和调节时间，再试 3 s。用数字框输入后按回车，或直接拖动滑块。</li>
+<li>点“分步练习”，从纯比例开始，每次只调一种作用。灰色控件在本关固定。点“自由调试”可以恢复之前的工况。</li></ol>
+<h3>怎么看曲线</h3>
+<p><b style="color:#c26b10">橙色虚线 SP</b> 是目标。<b style="color:#2369e6">蓝线 PV</b> 是仪表测量值。<b style="color:#008c7b">青线 MV</b> 是控制器给阀门的开度指令。上图纵轴随数据缩放，下图固定在 0–100%。横轴为仿真秒数。</p>
+<p>在图上移动指针可读数。键盘聚焦曲线后用左右键逐点查看，按住 Shift 每次移动 1 s。下方“查看 P、I、D 分量”可以回看各时刻的输出组成。</p>
+<h3>从 P 到 PI，再决定是否需要 D</h3>
+<ul><li><b>比例增益 Kp</b> 决定偏差出现时的纠偏力度。关闭积分和微分，逐步加大 Kp，留意响应变快、静差变小，以及增益过大时的反复摆动。</li>
+<li><b>积分时间 Ti</b> 决定消除持续偏差的速度。先用较长时间，再逐步缩短。Ti 越小，积分越强。若迟迟回不稳、超调大，可把 Ti 调长。</li>
+<li><b>微分时间 Td</b> 让控制器根据 PV 的变化趋势提前修正。对惯性明显的对象可以从小值试起。若输出因测量噪声抖动，减小 Td 或关掉微分，再比较。</li>
+<li><b>抗扰检查</b> 在同一参数下加入负载，观察最大偏离、恢复时间和阀门动作。别只看上升时间。</li></ul>
+<h3>两种运行方式</h3>
+<p>即时预览每次都从相同初态重算。动态运行按所选倍速播放，允许调参、暂停和继续。自由调试中修改参数从下一采样点生效。在练习中修改参数会重算完整试验，确保各次评分条件一致。</p>
+<p>预览时加扰动会安排在整轮的 50%–70% 区间内。动态运行时可立即加入临时负载，持续一轮时长的 20%，到终点提前结束。临时事件只保留在本轮。需要记录时请在下一轮开始前导出 CSV。</p>
+<p>手动预览以指定 MV 做开环阶跃，SP 只作参考。动态运行中手动切自动时，控制器先匹配当前输出，再继续调节。手动期间曲线指标仅描述 PV 相对 SP 的变化。</p>
+<h3>本模型采用的算法</h3>
+<div class="formula">e = SP − PV<br>P = Kp × e<br>每步积分增量 = Kp × e × 0.05 / Ti<br>D = −Kp × Td × 滤波后的 PV 变化率<br>MV = 限幅（偏置 + P + I + D，0% 到 100%）</div>
+<p>采用理想式参数，积分、微分可单独关闭。微分作用于测量值，滤波时间常数为 Td / 8 与 0.05 s 中的较大值。关闭积分时将积分项清零。初始偏置为 35%，手动切自动且积分关闭时，偏置会跟踪手动输出。</p>
+<p>三个对象都使用带纯滞后和执行器惯性的自衡模型，量程 0–100。采样周期 0.05 s，先延时，再经过执行器和对象的两个一阶惯性环节。默认无测量噪声。液位以重力出流在工作点附近的线性近似表示。</p>
+<div class="formula">阀位目标 = 延迟后的 MV<br>过程平衡值 = 35 + K ×（实际阀位 − 35 − 负载）</div>
+<p>水箱以 % 表示液位，换热器以 ℃ 表示温度，管道以 m³/h 表示流量。负载以等效阀门开度的百分点表示。调整对象参数后，需重新比较。</p>
+<h3>如何读性能指标</h3>
+${Object.values(helpText).slice(0,4).map(([t,a])=>"<p><b>"+t+"</b>　"+a+"</p>").join("")}
+<p>指标以最近一次设定跳变前一个采样点的 PV 为起点。无有效阶跃时，只报告偏差。浅蓝区表示误差带，浅橙区表示扰动。</p>
+<div class="formula">仅作离线培训。仿真参数只适用于这里的简化对象，不能直接套用到现场控制回路。</div>`);
+const config=[
+ ["k","过程增益 K","每增加 1 个百分点阀位，平衡值改变多少",.2,2,.05,""],
+ ["tau","过程时间常数","越大，过程本身变化越慢",.5,150,.05,"s"],
+ ["lag","执行器时间常数","阀门跟随指令的快慢",.05,30,.05,"s"],
+ ["delay","纯滞后","动作传递到对象之前的等待时间",0,60,.05,"s"],
+ ["noise","测量噪声幅值","均匀分布的正负噪声，每轮使用相同序列",0,3,.05,"unit"],
+ ["loadSize","负载扰动大小","以等效阀门开度的百分点计",1,40,1,"%"]
+];
+$("settings").onclick=()=>{
+ const bounds=([key,,desc,min,max,step,unit])=>[min,key==="delay"?Math.min(max,c.T*.4):max,step,unit==="unit"?c.unit:unit];
+ modal(c.name+" · 对象参数",`<form id="configForm"><p>当前初值为 35${c.unit}，在第 ${c.step} s 改变设定值。本轮时长 ${c.T} s。</p>`+
+ config.map(row=>{
+  const [key,name,desc]=row,[min,max,step,unit]=bounds(row);
+  return `<label class="configRow"><span><b>${name}</b><small>${desc} · ${min}–${max}</small></span><span class="num"><input required type="number" id="obj-${key}" min="${min}" max="${max}" value="${c[key]}" step="${step}" aria-label="${name}"><span class="unit">${unit}</span></span></label>`
+ }).join("")+`<p class="sub">应用后将从起点重新仿真，并清除已固定的对比曲线。控制器参数保持不变。</p><div class="between dialogFoot"><button type="button" id="defaultObj" class="ghost">填入默认值</button><button type="submit" class="primary">应用并重算</button></div></form>`);
+ $("defaultObj").onclick=()=>{const d=defaults(c.id);for(const [key] of config)$("obj-"+key).value=d[key]};
+ $("configForm").onsubmit=e=>{e.preventDefault();for(const [key] of config)c[key]=$("obj-"+key).valueAsNumber;ref=null;$("modal").close();preview(true)};
+};
+$("details").onclick=()=>{
+ const h=loop.history.slice(),i0=Math.min(h.length-1,ticks(c.step));
+ modal("控制输出是怎样算出来的",`<p>拖动时间滑块，查看该采样点的各分量。数值以输出量程的百分点表示。</p><div class="between" style="margin-top:16px"><b id="inspectTime"></b><button id="atStep" class="small">跳到设定阶跃</button></div><input id="partTime" type="range" min="0" max="${h.length-1}" value="${i0}" step="1" aria-label="回看仿真时刻" style="margin:13px 0"><div id="parts"></div>`);
+ function update(){
+  const i=+$("partTime").value,a=h[i];$("partTime").style.setProperty("--pct",100*i/Math.max(1,h.length-1)+"%");
+  setText("inspectTime",numTime(a.t)+" · "+(a.man?"手动":"自动"));
+  const raw=a.bias+a.P+a.I+a.D;
+  const bar=(label,v,col)=>'<div style="display:grid;grid-template-columns:94px 1fr 70px;align-items:center;gap:8px;margin:10px 0;font-size:13px"><span>'+label+'</span><div style="height:12px;border-radius:3px;background:#eef3f8;position:relative"><div style="position:absolute;background:#8190a5;left:50%;width:1px;height:18px;top:-3px"></div><div style="position:absolute;top:0;bottom:0;left:'+clip(50+Math.min(v/2,0))+'%;width:'+clip(Math.abs(v/2),0,50)+'%;background:'+col+';border-radius:3px"></div></div><b style="text-align:right">'+f(v,2)+'</b></div>';
+  $("parts").innerHTML='<div class="formula">SP '+f(a.sp,2)+'　PV '+f(a.pv,2)+'　偏差 '+f(a.err,2)+' '+c.unit+'</div>'+(a.man?"手动控制直接给定 MV。":bar("偏置",a.bias,"#8ea4bf")+bar("P · 比例",a.P,blue)+bar("I · 积分",a.I,purple)+bar("D · 微分",a.D,amber)+'<p class="sub">中心为 0，左右分别表示负、正作用。条形最大显示到 ±100。</p><p>限幅前合计 <b>'+f(raw,2)+'%</b></p>')+bar("MV · 输出",a.mv,teal)+(a.man?"":'<p class="sub">'+(raw>100||raw<0?"输出已限幅。":"输出在允许范围内。")+' 当时 Kp = '+a.kp+'，Ti '+(a.ti?a.ti+' s':'关闭')+'，Td '+(a.td?a.td+' s':'关闭')+'。</p>');
+ }
+ $("partTime").oninput=update;$("atStep").onclick=()=>{$("partTime").value=i0;update()};update();
+};
+$("export").onclick=()=>{
+ const fields=["时间_s","设定值_SP_"+c.unit,"测量值_PV_"+c.unit,"真实过程值_"+c.unit,"输出_MV_pct","偏差","P","I","D","偏置","负载_pct","模式","Kp","Ti_s_0为关闭","Td_s_0为关闭","抗积分饱和","对象","过程增益","过程时间常数_s","执行器时间常数_s","纯滞后_s","噪声幅值"];
+ if(ref)fields.push("对比_PV","对比_MV_pct");
+ const rows=[fields.join(",")];
+ for(const a of loop.history){
+  const row=[f(a.t,2),...[a.sp,a.pv,a.y,a.mv,a.err,a.P,a.I,a.D,a.bias,a.load].map(v=>f(v,5)),a.man?"手动":"自动",a.kp,a.ti,a.td,+a.aw,c.name,c.k,c.tau,c.lag,c.delay,c.noise];
+  if(ref){const b=ref.h[a.n];row.push(b?f(b.pv,5):"",b?f(b.mv,5):"")}
+  rows.push(row.join(","));
+ }
+ const blob=new Blob(["\uFEFF"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="PID_"+c.name+"_"+Date.now()+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+};
+
+sync(true);render();
+new ResizeObserver(()=>plot()).observe($("chart"));
+</script>
+</body>
+</html>
